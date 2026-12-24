@@ -228,12 +228,14 @@ h2{font-size:clamp(2rem,5vw,3rem);margin:0;line-height:1.05}
 /* partners */
 .partners{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.1rem;list-style:none;margin:0;padding:0}
 @media(max-width:860px){.partners{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.partner{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:.8rem .8rem 1rem;text-align:center;box-shadow:var(--shadow-sm)}
+.partner{display:block;height:100%;color:inherit;text-decoration:none;transition:translate .2s;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:.8rem .8rem 1rem;text-align:center;box-shadow:var(--shadow-sm)}
 .logo{display:grid;place-items:center;height:96px;background:#fff;border-radius:16px;padding:.6rem;margin-bottom:.6rem}
 .logo-dark{background:#1f3044}
 .logo img{width:auto;height:auto;max-width:100%;max-height:76px}
 .partner b{display:block;font-family:"Fredoka",sans-serif;font-size:1.15rem}
-.partner small{font-size:1rem;color:var(--muted);font-weight:700}
+.partner small{display:block;font-size:1rem;color:var(--muted);font-weight:700}
+.partner:hover,.partner:focus-visible{translate:0 -5px}
+.partner .watch{display:inline-block;margin-top:.6rem;font-weight:800;font-size:1rem;color:var(--pink-deep)}
 
 /* picks + collab */
 .panel.picks{display:flex;flex-direction:column}
@@ -429,17 +431,17 @@ footer{margin-top:4rem;border-top:2px solid var(--line);background:var(--card)}
   <section id="partners" class="reveal">
     <div class="sec-head">
       <h2>Beanie has collaborated with</h2>
-      <p>Eight pet brands featured on her Instagram, through gifts, ads and follower offers.</p>
+      <p>Eight pet brands featured on her Instagram. Tap a brand to watch Beanie's reel.</p>
     </div>
     <ul class="partners">
-      <li class="partner"><span class="logo"><img src="images/brands/kuoser.webp" width="360" height="126" loading="lazy" alt="KUOSER logo"></span><b>KUOSER</b><small>Dog apparel</small></li>
-      <li class="partner"><span class="logo logo-dark"><img src="images/brands/mycodog.webp" width="360" height="62" loading="lazy" alt="MycoDog logo"></span><b>MycoDog</b><small>Mushroom supplements</small></li>
-      <li class="partner"><span class="logo"><img src="images/brands/aniwell.webp" width="360" height="103" loading="lazy" alt="Aniwell logo"></span><b>Aniwell</b><small>Itch-relief chews</small></li>
-      <li class="partner"><span class="logo"><img src="images/brands/greengruff.webp" width="360" height="72" loading="lazy" alt="Green Gruff logo"></span><b>Green Gruff</b><small>Health chews</small></li>
-      <li class="partner"><span class="logo"><img src="images/brands/dash.webp" width="360" height="84" loading="lazy" alt="DASH Dog Food logo"></span><b>DASH Dog Food</b><small>Fresh dog food</small></li>
-      <li class="partner"><span class="logo"><img src="images/brands/superpaw.webp" width="312" height="200" loading="lazy" alt="Super Paw logo"></span><b>Super Paw</b><small>Dental chews</small></li>
-      <li class="partner"><span class="logo"><img src="images/brands/boops.webp" width="360" height="118" loading="lazy" alt="Boops Pets logo"></span><b>Boops Pets</b><small>Longevity chews</small></li>
-      <li class="partner"><span class="logo"><img src="images/brands/mon2sun.webp" width="283" height="105" loading="lazy" alt="Mon2Sun logo"></span><b>Mon2Sun</b><small>Dog treats</small></li>
+      <li><a class="partner" href="https://www.instagram.com/reel/DhF_t78BZty/" target="_blank" rel="noopener"><span class="logo"><img src="images/brands/kuoser.webp" width="360" height="126" loading="lazy" alt="KUOSER logo"></span><b>KUOSER</b><small>Dog apparel</small><span class="watch">▶ Watch reel</span></a></li>
+      <li><a class="partner" href="https://www.instagram.com/reel/Dg_Dd6_hoKf/" target="_blank" rel="noopener"><span class="logo logo-dark"><img src="images/brands/mycodog.webp" width="360" height="62" loading="lazy" alt="MycoDog logo"></span><b>MycoDog</b><small>Mushroom supplements</small><span class="watch">▶ Watch reel</span></a></li>
+      <li><a class="partner" href="https://www.instagram.com/reel/Dc_Q3ccAwxI/" target="_blank" rel="noopener"><span class="logo"><img src="images/brands/aniwell.webp" width="360" height="103" loading="lazy" alt="Aniwell logo"></span><b>Aniwell</b><small>Itch-relief chews</small><span class="watch">▶ Watch reel</span></a></li>
+      <li><a class="partner" href="https://www.instagram.com/reel/DgTmTJzBHnH/" target="_blank" rel="noopener"><span class="logo"><img src="images/brands/greengruff.webp" width="360" height="72" loading="lazy" alt="Green Gruff logo"></span><b>Green Gruff</b><small>Health chews</small><span class="watch">▶ Watch reel</span></a></li>
+      <li><a class="partner" href="https://www.instagram.com/reel/Df0maSYCKyO/" target="_blank" rel="noopener"><span class="logo"><img src="images/brands/dash.webp" width="360" height="84" loading="lazy" alt="DASH Dog Food logo"></span><b>DASH Dog Food</b><small>Fresh dog food</small><span class="watch">▶ Watch reel</span></a></li>
+      <li><a class="partner" href="https://www.instagram.com/reel/DfkOw6tivQn/" target="_blank" rel="noopener"><span class="logo"><img src="images/brands/superpaw.webp" width="312" height="200" loading="lazy" alt="Super Paw logo"></span><b>Super Paw</b><small>Dental chews</small><span class="watch">▶ Watch reel</span></a></li>
+      <li><a class="partner" href="https://www.instagram.com/reel/DfFp991CNo_/" target="_blank" rel="noopener"><span class="logo"><img src="images/brands/boops.webp" width="360" height="118" loading="lazy" alt="Boops Pets logo"></span><b>Boops Pets</b><small>Longevity chews</small><span class="watch">▶ Watch reel</span></a></li>
+      <li><a class="partner" href="https://www.instagram.com/reel/DdJSUibibik/" target="_blank" rel="noopener"><span class="logo"><img src="images/brands/mon2sun.webp" width="283" height="105" loading="lazy" alt="Mon2Sun logo"></span><b>Mon2Sun</b><small>Dog treats</small><span class="watch">▶ Watch reel</span></a></li>
     </ul>
   </section>
 
