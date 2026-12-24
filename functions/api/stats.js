@@ -1,99 +1,81 @@
-// GET /api/stats -> {"followers":5005,"posts":167,"updated":"2026-12-24T..."}
+// GET /api/stats -> {"followers":5036,"facebook":2274,"updated":"2026-12-24T..."}
 //
-// Runs on Cloudflare Pages. Visitors always get the last saved numbers; when those
-// are over a day old, fresh ones are fetched from Instagram in the background.
+// Runs on Cloudflare Pages. When the saved numbers are over an hour old, the next
+// visit reads fresh ones from the public Instagram and Facebook embed widgets.
+// No key is needed. These widgets are not a data API, so Meta can change or block
+// them; if a count can't be read, the last saved one is served.
 //
-// Needs two settings on the Pages project (never put the token in this repo):
-//   IG_TOKEN  secret        long-lived Instagram token for Beanie's account
-//   STATS     KV namespace  stores the numbers and the renewed token
+// Needs one setting on the Pages project:
+//   STATS  KV namespace  stores the numbers
 
-const IG = "https://graph.instagram.com";
-const VERSION = "v27.0";
-const HOUR = 3600e3;
-const DAY = 24 * HOUR;
-const RETRY = HOUR; // wait between attempts, so failures don't hammer Instagram
-const RENEW = 7 * DAY; // tokens last 60 days; renew them weekly
+const SOURCES = {
+  followers: {
+    url: "https://www.instagram.com/beanie.the.boo/embed/",
+    pattern: /followers_count\\*"\s*:\s*(\d+)/,
+  },
+  facebook: {
+    url:
+      "https://www.facebook.com/plugins/page.php?locale=en_US&href=" +
+      encodeURIComponent("https://www.facebook.com/beanie.the.boo"),
+    // whole numbers only: a rounded "2.2K" must not be read as 2
+    pattern: /(?<![\d.,])(\d{1,3}(?:,\d{3})*) followers/,
+  },
+};
+const HOUR = 3600e3; // how old the numbers may be before reading again
+const RETRY = 15 * 60e3; // wait between attempts after a failure
 
-export async function onRequestGet({ env, waitUntil }) {
-  if (!env.STATS || !env.IG_TOKEN) return reply({ error: "not set up" }, 503);
+export async function onRequestGet({ env }) {
+  if (!env.STATS) return reply({ error: "not set up" }, 503);
 
   const now = Date.now();
   let [stats, tried] = await Promise.all([
-    env.STATS.get("stats", "json"),
+    env.STATS.get("public-stats", "json"),
     env.STATS.get("tried"),
   ]);
-  const stale = !stats || now - Date.parse(stats.updated) > DAY;
+  const stale = !stats?.checked || now - stats.checked >= HOUR;
 
   if (stale && now - Number(tried || 0) > RETRY) {
     await env.STATS.put("tried", String(now));
-    const job = update(env, now).catch((e) => {
-      console.error("Instagram update failed:", e.message);
-      return null;
-    });
-    if (stats) waitUntil(job);
-    else stats = await job; // very first visit: nothing saved yet
+    // The page loads these numbers on the side, so waiting here delays nothing else.
+    stats = await update(env, now, stats || {});
   }
-  return stats ? reply(stats, 200) : reply({ error: "unavailable" }, 503);
+  if (!stats?.followers && !stats?.facebook) return reply({ error: "unavailable" }, 503);
+  const { checked, ...body } = stats;
+  return reply(body, 200);
 }
 
-async function update(env, now) {
-  const token = await currentToken(env, now);
-  const me = await instagram(`/${VERSION}/me`, {
-    fields: "followers_count,media_count",
-    access_token: token,
+async function update(env, now, saved) {
+  const names = Object.keys(SOURCES);
+  const results = await Promise.allSettled(names.map((name) => read(SOURCES[name])));
+  const stats = { ...saved };
+  results.forEach((result, i) => {
+    if (result.status === "rejected") {
+      console.error(`${names[i]} count failed:`, result.reason.message);
+      return;
+    }
+    stats[names[i]] = result.value;
+    // "updated" is the date shown beside the Instagram number
+    if (names[i] === "followers") stats.updated = new Date(now).toISOString();
   });
-  if (!Number.isInteger(me.followers_count) || !Number.isInteger(me.media_count)) {
-    throw new Error("counts missing from reply");
-  }
-  const stats = {
-    followers: me.followers_count,
-    posts: me.media_count,
-    updated: new Date(now).toISOString(),
-  };
-  await env.STATS.put("stats", JSON.stringify(stats));
+  if (results.every((r) => r.status === "fulfilled")) stats.checked = now;
+  await env.STATS.put("public-stats", JSON.stringify(stats));
   return stats;
 }
 
-// Uses the renewed token from storage, unless IG_TOKEN was replaced since.
-async function currentToken(env, now) {
-  const seed = await fingerprint(env.IG_TOKEN);
-  const saved = await env.STATS.get("token", "json");
-  if (!saved || saved.seed !== seed) {
-    await env.STATS.put("token", JSON.stringify({ seed, value: env.IG_TOKEN, renewed: now }));
-    return env.IG_TOKEN;
-  }
-  if (now - saved.renewed < RENEW) return saved.value;
-  try {
-    const fresh = await instagram("/refresh_access_token", {
-      grant_type: "ig_refresh_token",
-      access_token: saved.value,
-    });
-    if (!fresh.access_token) throw new Error("no token in reply");
-    await env.STATS.put("token", JSON.stringify({ seed, value: fresh.access_token, renewed: now }));
-    return fresh.access_token;
-  } catch (e) {
-    console.error("Token renewal failed, will try again:", e.message);
-    return saved.value;
-  }
-}
-
-async function instagram(path, params) {
-  const res = await fetch(`${IG}${path}?${new URLSearchParams(params)}`, {
+async function read({ url, pattern }) {
+  const res = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; heybeanieboo-site)", "Accept-Language": "en-US" },
     signal: AbortSignal.timeout(8000),
   });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`HTTP ${res.status} code ${body.error?.code ?? "?"}`);
-  return body;
-}
-
-async function fingerprint(text) {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const count = Number((await res.text()).match(pattern)?.[1].replaceAll(",", ""));
+  if (!Number.isInteger(count) || count < 1) throw new Error("no count in the page");
+  return count;
 }
 
 function reply(body, status) {
   return Response.json(body, {
     status,
-    headers: { "Cache-Control": status === 200 ? "public, max-age=600" : "no-store" },
+    headers: { "Cache-Control": status === 200 ? "public, max-age=300" : "no-store" },
   });
 }
